@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#f3ead8">
+<meta name="description" content="Đọc và nghe sách EPUB, TXT ngay trên điện thoại, không cần mạng.">
+<title>Trang Sách AI (bản thử)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/jszip.min.js"></script>
+</head>
+<body>
+
+<!-- ============ TỦ SÁCH ============ -->
+<section id="library" class="screen">
+  <header class="lib-head">
+    <div>
+      <h1>Tủ sách</h1>
+      <p class="sub" id="libCount"></p>
+    </div>
+  </header>
+
+  <div class="search" id="searchBox" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" placeholder="Tìm theo tên sách hoặc tác giả" autocomplete="off" enterkeyhint="search">
+    <button id="searchClear" aria-label="Xoá tìm kiếm" hidden>✕</button>
+  </div>
+  <div id="backupCard" class="nhac" hidden>
+    <b id="backupDays"></b>
+    <small>Sao lưu để đổi máy hay lỡ xoá nhầm vẫn còn sách và âm thanh đã tạo.</small>
+    <div><button class="btn-primary" id="backupNow">Sao lưu ngay</button><button class="btn-ghost" id="backupLater">Để sau</button></div>
+  </div>
+  <div id="continue"></div>
+  <main id="shelf" class="shelf"></main>
+  <p id="noResult" class="empty" hidden></p>
+  <p class="ver"><button class="btn-ghost" id="btnInstall" hidden>📲 Cài lên màn hình chính</button><span id="appVer"></span></p>
+
+  <div id="empty" class="empty" hidden>
+    <div class="empty-art" aria-hidden="true">
+      <svg viewBox="0 0 120 90" width="120" height="90"><path d="M10 18c16-6 34-6 50 4v58c-16-10-34-10-50-4z" fill="currentColor" opacity=".18"/><path d="M110 18c-16-6-34-6-50 4v58c16-10 34-10 50-4z" fill="currentColor" opacity=".28"/><path d="M60 22v58" stroke="currentColor" stroke-width="2" opacity=".5"/></svg>
+    </div>
+    <h2>Tủ sách còn trống</h2>
+    <p>Thêm file sách EPUB, PDF hoặc TXT bạn đã tải về để bắt đầu đọc.</p>
+    <button class="btn-ghost" id="btnSample">Thử với sách mẫu</button>
+  </div>
+
+  <div class="fab-row"><button id="btnAdd" class="fab"><span aria-hidden="true">＋</span> Thêm sách</button></div>
+</section>
+
+<!-- ============ MÀN ĐỌC ============ -->
+<section id="reader" class="screen" hidden>
+  <div id="stage" class="stage">
+    <div id="page" class="page">
+      <div class="front">
+        <div class="page-head"></div>
+        <div class="viewport"><div class="content"></div></div>
+        <div class="page-foot"><span class="pf-left"></span><span class="pf-right"></span></div>
+        <div class="shade"></div>
+      </div>
+      <div class="backside"></div>
+    </div>
+  </div>
+
+  <div class="bar top">
+    <button class="icon-btn" id="btnBack" aria-label="Về tủ sách">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="bar-title"><b id="rTitle"></b><span id="rAuthor"></span></div>
+  </div>
+
+  <div class="bar bottom">
+    <div class="prog-row"><span id="rChapter"></span><span id="rPct"></span></div>
+    <input type="range" id="slider" min="0" max="1000" value="0" aria-label="Vị trí trong sách">
+    <div class="tool-row">
+      <button class="tool" id="btnToc"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Mục lục</span></button>
+      <button class="tool" id="btnStyle"><svg viewBox="0 0 24 24"><path d="M3 19l5-14 5 14M5 14h6M15 19l3.5-9 3.5 9M16.2 16h4.6"/></svg><span>Giao diện</span></button>
+      <button class="tool" id="btnListen"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1zM20 14h-3v6h2a1 1 0 001-1z"/></svg><span>Nghe sách</span></button>
+    </div>
+  </div>
+
+  <button id="ttsMini" class="tts-mini" hidden>
+    <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span>Đang đọc · chạm để dừng</span>
+  </button>
+</section>
+
+<!-- ============ BẢNG TRƯỢT ============ -->
+<div id="scrim" class="scrim"></div>
+
+<div class="sheet" id="sheetAdd">
+  <div class="grab"></div>
+  <h2>Thêm sách</h2>
+  <button class="list-btn" id="btnPick">
+    <span class="lb-icon">📁</span>
+    <span><b>Chọn file trong máy</b><small>EPUB, PDF, TXT · chọn được nhiều file</small></span>
+  </button>
+  <div class="url-box">
+    <label for="urlInput"><b>Tải từ đường link</b><small>Dán link trực tiếp tới file .epub hoặc .txt</small></label>
+    <div class="url-row">
+      <input id="urlInput" type="url" inputmode="url" placeholder="https://…/sach.epub" autocomplete="off">
+      <button id="btnUrl" class="btn-primary">Tải</button>
+    </div>
+  </div>
+  <p class="hint">💡 Mẹo: tải sách bằng Chrome như bình thường, sau đó mở file vừa tải → <b>Chia sẻ</b> → chọn <b>Trang Sách</b>. Hoặc bấm “Chọn file trong máy” rồi vào thư mục <i>Download</i>.</p>
+  <h3>Sao lưu</h3>
+  <p class="hint" id="storeInfo"></p>
+  <button class="list-btn" id="btnBackup"><span class="lb-icon">💾</span><span><b>Sao lưu tủ sách</b><small>Lưu sách và vị trí đọc vào mục Tải xuống (không kèm khoá API)</small></span></button>
+  <button class="list-btn" id="btnRestore"><span class="lb-icon">↩️</span><span><b>Khôi phục từ file sao lưu</b><small>Chọn file .tsbackup trong mục Tải xuống. File từ app APK nằm ở Download › Trang Sách › Sao lưu. Sách đang có vẫn giữ nguyên</small></span></button>
+  <h3>Khi app trục trặc</h3>
+  <button class="list-btn" id="btnReport"><span class="lb-icon">🩺</span><span><b>Chép báo lỗi</b><small>Chép thông tin máy và lỗi gần đây để gửi người hỗ trợ. Không kèm khoá API, không kèm tên sách</small></span></button>
+  <textarea id="reportText" class="report" rows="6" readonly hidden aria-label="Nội dung báo lỗi"></textarea>
+  <h3>Nơi tìm sách</h3>
+  <div class="sources">
+    <a href="https://dtv-ebook.com.vn/" target="_blank" rel="noopener">DTV eBook<small>Kho ebook tiếng Việt lớn — tải file EPUB về rồi Chia sẻ sang Trang Sách</small></a>
+    <a href="https://vi.wikisource.org/wiki/Trang_Ch%C3%ADnh" target="_blank" rel="noopener">Wikisource tiếng Việt<small>Văn học cổ điển Việt Nam, có nút tải EPUB</small></a>
+    <a href="https://www.gutenberg.org/" target="_blank" rel="noopener">Project Gutenberg<small>Hơn 70.000 sách kinh điển (tiếng Anh…)</small></a>
+    <a href="https://standardebooks.org/" target="_blank" rel="noopener">Standard Ebooks<small>Sách kinh điển trình bày đẹp</small></a>
+    <a href="https://archive.org/details/texts" target="_blank" rel="noopener">Internet Archive<small>Thư viện số khổng lồ</small></a>
+  </div>
+</div>
+
+<div class="sheet" id="sheetBook">
+  <div class="grab"></div>
+  <h2 id="sbTitle"></h2>
+  <p class="sub" id="sbMeta"></p>
+  <button class="list-btn" id="sbRead"><span class="lb-icon">📖</span><span><b>Đọc sách</b></span></button>
+  <button class="list-btn" id="sbAudio" hidden><span class="lb-icon">💾</span><span><b>Lưu sách nói ra máy</b><small id="sbAudioSize"></small></span></button>
+  <button class="list-btn danger" id="sbDelete"><span class="lb-icon">🗑️</span><span><b>Xoá khỏi tủ sách</b></span></button>
+</div>
+
+<div class="sheet" id="sheetToc">
+  <div class="grab"></div>
+  <h2>Mục lục</h2>
+  <div id="tocList"></div>
+</div>
+
+<div class="sheet" id="sheetStyle">
+  <div class="grab"></div>
+  <h2>Giao diện đọc</h2>
+  <div class="row">
+    <span>Cỡ chữ</span>
+    <div class="stepper">
+      <button data-step="-1" aria-label="Chữ nhỏ hơn">A−</button>
+      <output id="fsOut">19</output>
+      <button data-step="1" aria-label="Chữ lớn hơn">A+</button>
+    </div>
+  </div>
+  <div class="row col"><span>Màu giấy</span>
+    <div class="swatches" id="themeSw">
+      <button data-v="paper" style="--sw:#f6eedd;--si:#30271e">Giấy</button>
+      <button data-v="white" style="--sw:#fbfaf7;--si:#222">Trắng</button>
+      <button data-v="sepia" style="--sw:#e7d8b9;--si:#4a3b28">Cổ</button>
+      <button data-v="night" style="--sw:#1f1d1a;--si:#cfc5b4">Đêm</button>
+    </div>
+  </div>
+  <div class="row col"><span>Phông chữ</span>
+    <div class="seg" data-key="font">
+      <button data-v="Literata" style="font-family:Literata,serif">Literata</button>
+      <button data-v="Noto Serif" style="font-family:'Noto Serif',serif">Noto Serif</button>
+      <button data-v="Be Vietnam Pro" style="font-family:'Be Vietnam Pro',sans-serif">Không chân</button>
+    </div>
+  </div>
+  <div class="row col"><span>Giãn dòng</span>
+    <div class="seg" data-key="lineHeight">
+      <button data-v="1.4">Hẹp</button><button data-v="1.6">Vừa</button><button data-v="1.85">Rộng</button>
+    </div>
+  </div>
+  <div class="row col"><span>Lề trang</span>
+    <div class="seg" data-key="margin">
+      <button data-v="16">Hẹp</button><button data-v="24">Vừa</button><button data-v="36">Rộng</button>
+    </div>
+  </div>
+  <div class="row col"><span>Căn chữ</span>
+    <div class="seg" data-key="align">
+      <button data-v="justify">Đều hai bên</button><button data-v="left">Lề trái</button>
+    </div>
+  </div>
+  <div class="row col"><span>Hiệu ứng lật trang</span>
+    <div class="seg" data-key="anim">
+      <button data-v="flip">Lật giấy</button><button data-v="slide">Trượt</button><button data-v="none">Không</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheetTts">
+  <div class="grab"></div>
+  <h2>Nghe sách</h2>
+  <div class="tts-main">
+    <button class="round" id="ttsPrev" aria-label="Câu trước"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button>
+    <button class="round big" id="ttsPlay" aria-label="Phát / Dừng">
+      <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+    </button>
+    <button class="round" id="ttsNext" aria-label="Câu sau"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button>
+  </div>
+  <p class="tts-status" id="ttsStatus">Bắt đầu đọc từ trang đang mở</p>
+  <div id="aiError" class="ai-error" hidden></div>
+  <p class="redo"><button class="btn-ghost" id="ttsRedo" hidden>🔁 Giọng bị lạc? Tạo lại đoạn này</button></p>
+  <div class="row col"><span>Tốc độ đọc <output id="rateOut">1.0×</output></span>
+    <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1">
+  </div>
+
+  <div class="card">
+    <div id="keySum" class="key-sum"></div>
+    <div id="keyList"></div>
+    <div class="url-row">
+      <input id="keyInput" type="text" placeholder="Dán khoá API Gemini" aria-label="Khoá API Gemini" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="keyAdd" class="btn-primary">Thêm</button>
+    </div>
+    <details class="hint">
+      <summary>Cách lấy khoá miễn phí</summary>
+      <p>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, đăng nhập Google, bấm <b>Create API key</b>, chép khoá rồi dán vào ô trên. Đừng bật thanh toán (Billing) thì sẽ không bị trừ tiền.</p>
+      <p>Google tính lượt theo <b>dự án</b>, không theo khoá: các khoá chung một dự án dùng chung lượt.</p>
+      <p>Số lượt là ước tính do app tự đếm, và tự chỉnh khi Google báo con số thật. Khoá chỉ lưu trong máy này.</p>
+    </details>
+  </div>
+
+  <div class="row col"><span>Giọng đọc</span>
+    <select id="aiVoice"></select>
+    <div class="seg" data-key="accent" aria-label="Giọng vùng miền">
+      <button data-v="nam">Miền Nam</button><button data-v="bac">Miền Bắc</button>
+    </div>
+    <p class="hint" style="margin-top:0">Đổi miền thì phần chưa có sẽ tạo mới (tốn lượt). Mỗi miền được lưu riêng.</p>
+    <button class="btn-ghost" id="aiTest">▶ Nghe thử giọng này (tốn 1 lượt)</button>
+  </div>
+  <div class="row col"><span>Nạp trước khi đang nghe</span>
+    <div class="seg" data-key="preload">
+      <button data-v="1">1 đoạn</button><button data-v="3">3 đoạn</button><button data-v="ch">Cả chương</button>
+    </div>
+    <p class="hint" style="margin-top:0">Dùng 4G/5G thì chỉ nạp trước 1 đoạn.</p>
+  </div>
+  <div class="row col">
+    <button class="btn-ghost" id="fillBtn">⬇ Nạp sẵn để nghe sau</button>
+    <p class="hint" id="fillInfo" style="margin-top:0">Dùng nốt lượt còn thừa hôm nay để tạo sẵn âm thanh từ chỗ đang đọc trở đi.</p>
+  </div>
+  <div class="row col"><span>Hẹn giờ tắt</span>
+    <div class="seg" id="sleepSeg">
+      <button data-v="0" class="on">Tắt</button><button data-v="15">15 phút</button><button data-v="30">30 phút</button><button data-v="60">60 phút</button>
+    </div>
+  </div>
+  <details class="more">
+    <summary>Tuỳ chọn thêm</summary>
+    <div class="row col"><span>Mỗi lượt đọc</span>
+      <div class="seg" data-key="chunk">
+        <button data-v="8">~8 phút (nghe lâu)</button><button data-v="4">~4 phút (ổn định)</button>
+      </div>
+      <p class="hint" style="margin-top:0">Nếu giọng bị méo hoặc lạc về cuối đoạn, chọn ~4 phút.</p>
+    </div>
+    <div class="row col"><span>Dùng trước</span>
+      <div class="seg" data-key="aiModel">
+        <button data-v="gemini-3.8-flash-tts">Flash (hay hơn)</button><button data-v="gemini-3.8-flash-lite-tts">Flash-Lite</button>
+      </div>
+    </div>
+    <div class="row col"><span>Khi loại đang dùng hết lượt</span>
+      <div class="seg" data-key="onOut">
+        <button data-v="tiep">Nghe tiếp bằng loại kia</button><button data-v="cho">Đợi có lượt lại</button>
+      </div>
+      <p class="hint" style="margin-top:0">Nghe tiếp thì không bị ngắt, nhưng giọng có thể hơi khác. App cố giữ một loại giọng cho trọn chương.</p>
+    </div>
+    <div class="row col"><span>Dặn cách đọc</span>
+      <textarea id="aiStyle" rows="3"></textarea>
+    </div>
+  </details>
+  <p class="hint" id="aiCacheInfo"></p>
+  <p class="hint">Tắt màn hình vẫn nghe tiếp. Kéo thanh thông báo xuống để tạm dừng, lùi hoặc tới 15 giây.</p>
+</div>
+
+<input type="file" id="restoreInput" hidden>
+<input type="file" id="fileInput" accept=".epub,.txt,.pdf,.html,.htm,application/epub+zip,application/pdf,text/plain,text/html" multiple hidden>
+
+<div id="loading" class="loading" hidden><div class="spinner"></div><p id="loadingText">Đang mở sách…</p></div>
+<div id="toast" class="toast" role="status"></div>
+
+<script src="ondinh.js"></script>
+<script src="app.js"></script>
+<script src="nghe.js"></script>
+<script src="saoluu.js"></script>
+</body>
+</html>
