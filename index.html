@@ -11,44 +11,58 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
+<style id="mauDoc"></style>
+<script>try{const[a,b]=JSON.parse(localStorage.getItem('tstm-mau'));document.documentElement.style.setProperty('--ui-bg',a);document.documentElement.style.setProperty('--ui-ink',b)}catch{}</script>
 <script src="vendor/jszip.min.js"></script>
 </head>
 <body>
 
 <!-- ============ TỦ SÁCH ============ -->
 <section id="library" class="screen">
+  <div class="hero"><img id="heroImg" alt=""><div id="bay" class="bay" aria-hidden="true"></div><button id="qua" class="qua" hidden></button></div>
   <header class="lib-head">
-    <div>
-      <h1>Tủ sách</h1>
-      <p class="sub" id="libCount"></p>
-    </div>
+    <h1>Tủ sách</h1>
+    <p class="sub" id="libCount"></p>
   </header>
 
-  <div class="search" id="searchBox" hidden>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input id="searchInput" type="search" placeholder="Tìm theo tên sách hoặc tác giả" autocomplete="off" enterkeyhint="search">
-    <button id="searchClear" aria-label="Xoá tìm kiếm" hidden>✕</button>
-  </div>
   <div id="backupCard" class="nhac" hidden>
     <b id="backupDays"></b>
     <small>Sao lưu để đổi máy hay lỡ xoá nhầm vẫn còn sách và âm thanh đã tạo.</small>
     <div><button class="btn-primary" id="backupNow">Sao lưu ngay</button><button class="btn-ghost" id="backupLater">Để sau</button></div>
   </div>
   <div id="continue"></div>
+  <button id="goal" class="goal" hidden></button>
+  <button id="dayQuote" class="day-quote" hidden></button>
+  <div class="search" id="searchBox" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" placeholder="Tìm theo tên sách hoặc tác giả" autocomplete="off" enterkeyhint="search">
+    <button id="searchClear" aria-label="Xoá tìm kiếm" hidden>✕</button>
+  </div>
   <main id="shelf" class="shelf"></main>
   <p id="noResult" class="empty" hidden></p>
-  <p class="ver"><button class="btn-ghost" id="btnInstall" hidden>📲 Cài lên màn hình chính</button><span id="appVer"></span></p>
 
   <div id="empty" class="empty" hidden>
     <div class="empty-art" aria-hidden="true">
       <svg viewBox="0 0 120 90" width="120" height="90"><path d="M10 18c16-6 34-6 50 4v58c-16-10-34-10-50-4z" fill="currentColor" opacity=".18"/><path d="M110 18c-16-6-34-6-50 4v58c16-10 34-10 50-4z" fill="currentColor" opacity=".28"/><path d="M60 22v58" stroke="currentColor" stroke-width="2" opacity=".5"/></svg>
     </div>
     <h2>Tủ sách còn trống</h2>
-    <p>Thêm file sách EPUB, PDF hoặc TXT bạn đã tải về để bắt đầu đọc.</p>
+    <ol class="bat-dau">
+      <li><b>Thêm sách</b> EPUB, PDF hoặc TXT đã tải về máy.</li>
+      <li><b>Dán khoá Gemini</b> miễn phí của bạn, chỉ làm một lần. <button class="link" id="emptyKey">Xem cách lấy</button></li>
+      <li><b>Bấm Nghe sách</b> và cất điện thoại vào túi.</li>
+    </ol>
     <button class="btn-ghost" id="btnSample">Thử với sách mẫu</button>
   </div>
 
-  <div class="fab-row"><button id="btnAdd" class="fab"><span aria-hidden="true">＋</span> Thêm sách</button></div>
+  <p class="ver"><button class="btn-ghost" id="btnInstall" hidden>📲 Cài lên màn hình chính</button><span id="appVer"></span></p>
+
+  <nav class="nav" aria-label="Thanh chính">
+    <button id="btnQuotes"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.2 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span>Câu hay</span></button>
+    <button id="btnJourney"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Hành trình</span></button>
+    <button id="btnAdd" class="them"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><span>Thêm sách</span></button>
+    <button id="btnTheme"><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 100 17c1.5 0 2-1 1.6-2.2-.5-1.6.5-2.8 2-2.8h2.1c1.7 0 2.8-1.2 2.8-3C20.500 7.300 16.700 3.500 12 3.500z"/><path d="M8 11.500h.01M11 7.800h.01M15.500 8.800h.01" stroke-width="2.600"/></svg><span>Giao diện</span></button>
+    <button id="btnSettings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Cài đặt</span></button>
+  </nav>
 </section>
 
 <!-- ============ MÀN ĐỌC ============ -->
@@ -76,16 +90,58 @@
     <div class="prog-row"><span id="rChapter"></span><span id="rPct"></span></div>
     <input type="range" id="slider" min="0" max="1000" value="0" aria-label="Vị trí trong sách">
     <div class="tool-row">
+      <button class="tool" id="btnFind"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M20 20l-4.200-4.200"/></svg><span>Tìm</span></button>
+      <button class="tool" id="btnMark"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg><span>Đánh dấu</span></button>
       <button class="tool" id="btnToc"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Mục lục</span></button>
-      <button class="tool" id="btnStyle"><svg viewBox="0 0 24 24"><path d="M3 19l5-14 5 14M5 14h6M15 19l3.5-9 3.5 9M16.2 16h4.6"/></svg><span>Giao diện</span></button>
-      <button class="tool" id="btnListen"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1zM20 14h-3v6h2a1 1 0 001-1z"/></svg><span>Nghe sách</span></button>
+      <button class="tool" id="btnStyle"><svg viewBox="0 0 24 24"><path d="M3 19l5-14 5 14M5 14h6M15 19l3.5-9 3.5 9M16.2 16h4.6"/></svg><span>Cỡ chữ</span></button>
+      <button class="tool chinh" id="btnListen"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1zM20 14h-3v6h2a1 1 0 001-1z"/></svg><span>Nghe sách</span></button>
     </div>
   </div>
 
-  <button id="ttsMini" class="tts-mini" hidden>
-    <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span>Đang đọc · chạm để dừng</span>
-  </button>
+</section>
+
+<!-- ============ MÀN NGHE ============ -->
+<section id="player" class="player" hidden aria-label="Màn nghe">
+  <div class="hero"><img id="plImg" alt=""></div>
+  <button class="icon-btn pl-down" id="plDown" aria-label="Thu nhỏ màn nghe"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+  <div class="pl-chu">
+    <p id="plBook"></p>
+    <h2 id="plCh"></h2>
+    <button id="plLine" aria-label="Xem trang chữ"></button>
+  </div>
+  <div class="pl-duoi">
+    <input type="range" id="plSeek" min="0" max="1" value="0" aria-label="Vị trí trong chương">
+    <p class="tts-status" id="ttsStatus" role="status">Bấm Phát để nghe từ trang đang mở</p>
+  <div class="tts-main">
+    <button class="round" id="ttsPrev" aria-label="Câu trước"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button>
+    <button class="round nho" id="plBack" aria-label="Lùi 15 giây"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 102.300-5.600M4 3v4h4"/></svg><b>15</b></button>
+    <button class="round big" id="ttsPlay" aria-label="Phát / Dừng">
+      <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+    </button>
+    <button class="round nho" id="plFwd" aria-label="Tới 15 giây"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.300-5.600M20 3v4h-4"/></svg><b>15</b></button>
+    <button class="round" id="ttsNext" aria-label="Câu sau"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button>
+  </div>
+  <p class="redo"><button class="btn-ghost" id="ttsRedo" hidden>🔁 Giọng bị lạc? Tạo lại đoạn này</button></p>
+    <div class="pl-tools">
+      <button class="tool" id="plToc"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Mục lục</span></button>
+      <button class="tool" id="plSave"><svg viewBox="0 0 24 24"><path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0112 7.200 4.300 4.300 0 0119.500 10c0 5.400-7.500 10-7.500 10z"/></svg><span>Lưu câu</span></button>
+      <button class="tool" id="plSleep"><svg viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 019.500 4.500a8 8 0 1010 10z"/></svg><span id="plSleepTxt">Hẹn giờ</span></button>
+      <button class="tool" id="plTune"><svg viewBox="0 0 24 24"><path d="M4 14c1.500 0 1.500-4 3-4s1.500 8 3 8 1.500-12 3-12 1.500 8 3 8 1.500-4 4-4"/></svg><span id="plTuneTxt">Âm nền</span></button>
+      <button class="tool" id="plVoice"><svg viewBox="0 0 24 24"><rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/></svg><span>Giọng đọc</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- Thanh nghe nhỏ -->
+<div id="ttsMini" class="mini" hidden>
+  <button id="miniOpen"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="miniTxt"></span></button>
+  <button id="miniPlay" aria-label="Phát hoặc dừng"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+</div>
+<button id="quotePill" class="quote-pill" hidden></button>
+<section id="ke" class="ke" hidden aria-label="Câu hay lần trước">
+  <div id="keChu" class="ke-chu"></div>
+  <div class="ke-nut"><button class="btn-ghost" id="keDung">Tạm dừng</button><button class="btn-primary" id="keVao">Vào sách luôn</button></div>
 </section>
 
 <!-- ============ BẢNG TRƯỢT ============ -->
@@ -106,13 +162,6 @@
     </div>
   </div>
   <p class="hint">💡 Mẹo: tải sách bằng Chrome như bình thường, sau đó mở file vừa tải → <b>Chia sẻ</b> → chọn <b>Trang Sách</b>. Hoặc bấm “Chọn file trong máy” rồi vào thư mục <i>Download</i>.</p>
-  <h3>Sao lưu</h3>
-  <p class="hint" id="storeInfo"></p>
-  <button class="list-btn" id="btnBackup"><span class="lb-icon">💾</span><span><b>Sao lưu tủ sách</b><small>Lưu sách và vị trí đọc vào mục Tải xuống (không kèm khoá API)</small></span></button>
-  <button class="list-btn" id="btnRestore"><span class="lb-icon">↩️</span><span><b>Khôi phục từ file sao lưu</b><small>Chọn file .tsbackup trong mục Tải xuống. File từ app APK nằm ở Download › Trang Sách › Sao lưu. Sách đang có vẫn giữ nguyên</small></span></button>
-  <h3>Khi app trục trặc</h3>
-  <button class="list-btn" id="btnReport"><span class="lb-icon">🩺</span><span><b>Chép báo lỗi</b><small>Chép thông tin máy và lỗi gần đây để gửi người hỗ trợ. Không kèm khoá API, không kèm tên sách</small></span></button>
-  <textarea id="reportText" class="report" rows="6" readonly hidden aria-label="Nội dung báo lỗi"></textarea>
   <h3>Nơi tìm sách</h3>
   <div class="sources">
     <a href="https://dtv-ebook.com.vn/" target="_blank" rel="noopener">DTV eBook<small>Kho ebook tiếng Việt lớn — tải file EPUB về rồi Chia sẻ sang Trang Sách</small></a>
@@ -140,7 +189,7 @@
 
 <div class="sheet" id="sheetStyle">
   <div class="grab"></div>
-  <h2>Giao diện đọc</h2>
+  <h2>Trang chữ</h2>
   <div class="row">
     <span>Cỡ chữ</span>
     <div class="stepper">
@@ -151,6 +200,7 @@
   </div>
   <div class="row col"><span>Màu giấy</span>
     <div class="swatches" id="themeSw">
+      <button data-v="chude" style="--sw:var(--ui-surface);--si:var(--ui-ink)">Theo bộ</button>
       <button data-v="paper" style="--sw:#f6eedd;--si:#30271e">Giấy</button>
       <button data-v="white" style="--sw:#fbfaf7;--si:#222">Trắng</button>
       <button data-v="sepia" style="--sw:#e7d8b9;--si:#4a3b28">Cổ</button>
@@ -188,21 +238,8 @@
 
 <div class="sheet" id="sheetTts">
   <div class="grab"></div>
-  <h2>Nghe sách</h2>
-  <div class="tts-main">
-    <button class="round" id="ttsPrev" aria-label="Câu trước"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button>
-    <button class="round big" id="ttsPlay" aria-label="Phát / Dừng">
-      <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
-      <svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
-    </button>
-    <button class="round" id="ttsNext" aria-label="Câu sau"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button>
-  </div>
-  <p class="tts-status" id="ttsStatus">Bắt đầu đọc từ trang đang mở</p>
+  <h2>Giọng đọc và khoá</h2>
   <div id="aiError" class="ai-error" hidden></div>
-  <p class="redo"><button class="btn-ghost" id="ttsRedo" hidden>🔁 Giọng bị lạc? Tạo lại đoạn này</button></p>
-  <div class="row col"><span>Tốc độ đọc <output id="rateOut">1.0×</output></span>
-    <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1">
-  </div>
 
   <div class="card">
     <div id="keySum" class="key-sum"></div>
@@ -211,12 +248,7 @@
       <input id="keyInput" type="text" placeholder="Dán khoá API Gemini" aria-label="Khoá API Gemini" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button id="keyAdd" class="btn-primary">Thêm</button>
     </div>
-    <details class="hint">
-      <summary>Cách lấy khoá miễn phí</summary>
-      <p>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, đăng nhập Google, bấm <b>Create API key</b>, chép khoá rồi dán vào ô trên. Đừng bật thanh toán (Billing) thì sẽ không bị trừ tiền.</p>
-      <p>Google tính lượt theo <b>dự án</b>, không theo khoá: các khoá chung một dự án dùng chung lượt.</p>
-      <p>Số lượt là ước tính do app tự đếm, và tự chỉnh khi Google báo con số thật. Khoá chỉ lưu trong máy này.</p>
-    </details>
+    <button class="btn-ghost" id="keyGuide">Cách lấy khoá miễn phí, từng bước</button>
   </div>
 
   <div class="row col"><span>Giọng đọc</span>
@@ -233,14 +265,9 @@
     </div>
     <p class="hint" style="margin-top:0">Dùng 4G/5G thì chỉ nạp trước 1 đoạn.</p>
   </div>
-  <div class="row col">
+  <div class="row col" id="fillBox">
     <button class="btn-ghost" id="fillBtn">⬇ Nạp sẵn để nghe sau</button>
     <p class="hint" id="fillInfo" style="margin-top:0">Dùng nốt lượt còn thừa hôm nay để tạo sẵn âm thanh từ chỗ đang đọc trở đi.</p>
-  </div>
-  <div class="row col"><span>Hẹn giờ tắt</span>
-    <div class="seg" id="sleepSeg">
-      <button data-v="0" class="on">Tắt</button><button data-v="15">15 phút</button><button data-v="30">30 phút</button><button data-v="60">60 phút</button>
-    </div>
   </div>
   <details class="more">
     <summary>Tuỳ chọn thêm</summary>
@@ -269,6 +296,122 @@
   <p class="hint">Tắt màn hình vẫn nghe tiếp. Kéo thanh thông báo xuống để tạm dừng, lùi hoặc tới 15 giây.</p>
 </div>
 
+<div class="sheet" id="sheetTune">
+  <div class="grab"></div>
+  <h2>Nghe theo ý bạn</h2>
+  <div class="row col"><span>Tốc độ đọc <output id="rateOut">1.0×</output></span>
+    <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1">
+  </div>
+  <div class="row col"><span>Hẹn giờ tắt</span>
+    <div class="seg" id="sleepSeg">
+      <button data-v="0" class="on">Tắt</button><button data-v="15">15 phút</button><button data-v="30">30 phút</button><button data-v="60">60 phút</button><button data-v="ch">Hết chương</button>
+    </div>
+    <p class="hint" style="margin-top:0">30 giây cuối tiếng nhỏ dần rồi mới dừng.</p>
+  </div>
+  <div class="row col"><span>Âm nền</span>
+    <div class="seg nhieu" data-key="nen">
+      <button data-v="">Tắt</button><button data-v="mua">Mưa</button><button data-v="lua">Lửa trại</button><button data-v="song">Sóng biển</button><button data-v="de">Đêm quê</button>
+    </div>
+    <label class="am">Độ lớn <input type="range" id="nenVol" min="5" max="100" step="5"></label>
+    <p class="hint" style="margin-top:0">Chạy cùng giọng đọc, không tốn lượt, không cần mạng.</p>
+  </div>
+</div>
+
+<div class="sheet" id="sheetTheme">
+  <div class="grab"></div>
+  <h2>Giao diện</h2>
+  <button class="cong-tac" id="boAuto" role="switch"><span><b>Tự đổi theo mùa và ngày lễ</b><small id="boNay"></small></span><i></i></button>
+  <div class="row col"><span>Ban đêm chuyển sang bộ Đêm ấm</span>
+    <div class="seg" data-key="dem"><button data-v="">Không</button><button data-v="gio">21 giờ đến 6 giờ</button><button data-v="may">Theo điện thoại</button></div>
+  </div>
+  <div class="row col"><span>Hiệu ứng bay nhẹ ở tủ sách</span>
+    <div class="seg" data-key="hieuUng"><button data-v="1">Có</button><button data-v="">Không</button></div>
+  </div>
+  <div class="row col"><span>Sinh nhật của bạn</span>
+    <div class="hai"><select id="snNgay" aria-label="Ngày sinh"></select><select id="snThang" aria-label="Tháng sinh"></select></div>
+    <p class="hint" style="margin-top:0">Đến ngày đó app tự mặc bộ Sinh nhật. Chỉ lưu trong máy này.</p>
+  </div>
+  <div id="boList"></div>
+</div>
+
+<div class="sheet" id="sheetSettings">
+  <div class="grab"></div>
+  <h2>Cài đặt</h2>
+  <label class="the-ten" for="setTen"><b>Tên của bạn</b><small>Để app gọi khi chào và khi nhắc. Chỉ nằm trong máy này, không gửi cho Google</small><input id="setTen" class="text-input" maxlength="24" placeholder="Ví dụ: Lan" autocomplete="off" enterkeyhint="done"></label>
+  <button class="list-btn" id="setVoice"><span class="lb-icon">🎙️</span><span><b>Giọng đọc và khoá Gemini</b><small id="setKey"></small></span></button>
+  <button class="cong-tac" id="setQuote" role="switch"><span><b>Câu hay sau mỗi chương</b><small>Nghe xong một chương, app nhờ Gemini chọn 2 đến 3 câu đáng nhớ. Không tốn lượt giọng đọc</small></span><i></i></button>
+  <button class="cong-tac" id="setKe" role="switch"><span><b>Nhắc câu hay lần trước</b><small>Lần đầu nghe trong ngày, app nhắc khoảng một phút rồi vào sách. Tiếng được tạo sẵn bằng lượt còn dư hôm trước, không dư thì chỉ hiện chữ</small></span><i></i></button>
+  <h3>Sao lưu</h3>
+  <p class="hint" id="storeInfo"></p>
+  <button class="list-btn" id="btnBackup"><span class="lb-icon">💾</span><span><b>Sao lưu tủ sách</b><small>Lưu sách và vị trí đọc vào mục Tải xuống (không kèm khoá API)</small></span></button>
+  <button class="list-btn" id="btnRestore"><span class="lb-icon">↩️</span><span><b>Khôi phục từ file sao lưu</b><small>Chọn file .tsbackup trong mục Tải xuống. File từ app APK nằm ở Download › Trang Sách › Sao lưu. Sách đang có vẫn giữ nguyên</small></span></button>
+  <h3>Khi app trục trặc</h3>
+  <button class="list-btn" id="btnReport"><span class="lb-icon">🩺</span><span><b>Chép báo lỗi</b><small>Chép thông tin máy và lỗi gần đây để gửi người hỗ trợ. Không kèm khoá API, không kèm tên sách</small></span></button>
+  <textarea id="reportText" class="report" rows="6" readonly hidden aria-label="Nội dung báo lỗi"></textarea>
+  <h3>Về app</h3>
+  <details class="hint"><summary>Có gì mới</summary><div id="news"></div></details>
+  <details class="hint"><summary>Quyền riêng tư</summary>
+    <p>Sách, chỗ đang đọc, câu hay, tên của bạn và khoá Gemini chỉ nằm trong máy này. App không có máy chủ riêng, không quảng cáo, không theo dõi.</p>
+    <p>Khi nghe, app gửi đoạn chữ cần đọc thẳng tới Google Gemini bằng khoá của bạn. Khi chọn câu hay, app gửi chữ của chương vừa nghe. Khi chuẩn bị lời nhắc và khi đúc kết một cuốn đã xong, app gửi tên sách, vài câu hay và ý các chương. Tên của bạn không bao giờ được gửi đi. Với khoá miễn phí, Google có thể dùng nội dung đó để cải thiện sản phẩm của họ.</p>
+    <p>File sao lưu và bản chép báo lỗi không chứa khoá. File sao lưu có tên của bạn, bản chép báo lỗi thì không.</p>
+  </details>
+  <details class="hint"><summary>Khi dùng app</summary>
+    <p>Hãy chỉ thêm những cuốn sách bạn có quyền dùng. Âm thanh tạo ra là để bạn tự nghe.</p>
+    <p>Số lượt miễn phí do Google quyết định và có thể thay đổi.</p>
+  </details>
+</div>
+
+<div class="sheet" id="sheetKey">
+  <div class="grab"></div>
+  <h2>Lấy khoá Gemini</h2>
+  <p class="sub">Khoảng 3 phút, chỉ làm một lần.</p>
+  <ol class="buoc">
+    <li><b>Mở trang của Google</b><span>Đăng nhập bằng tài khoản Google của bạn.</span><a class="btn-ghost" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Mở trang lấy khoá</a></li>
+    <li><b>Bấm Create API key</b><span>Nếu được hỏi dự án, chọn dự án có sẵn hoặc bấm Create project.</span></li>
+    <li><b>Bấm biểu tượng sao chép</b><span>cạnh khoá vừa tạo, rồi quay lại app này.</span></li>
+    <li><b>Dán vào đây</b><span>App tự kiểm tra khoá đúng hay sai, không tốn lượt nghe.</span><input id="keyBox" class="text-input" placeholder="Khoá sẽ nằm ở đây" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Khoá Gemini"><button class="btn-primary" id="keyPaste">Dán khoá</button><p id="keyResult" role="status"></p></li>
+  </ol>
+  <p class="hint"><b>Ở châu Âu, Anh hoặc Thuỵ Sĩ?</b> Điều khoản của Google yêu cầu app dùng cho người ở đây phải chạy bằng khoá có bật thanh toán. Khi đó Google tính tiền theo lượng bạn nghe.</p>
+  <p class="hint"><b>Nơi khác:</b> đừng bật thanh toán (Billing) thì không bị trừ tiền, chỉ có giới hạn lượt mỗi ngày.</p>
+  <p class="hint">Google tính lượt theo <b>dự án</b>: các khoá chung một dự án dùng chung lượt. Số lượt trong app là ước tính, và tự chỉnh khi Google báo con số thật.</p>
+</div>
+
+<div class="sheet" id="sheetQua">
+  <div class="grab"></div>
+  <div id="quaRuot" class="qua-ruot"></div>
+</div>
+
+<div class="sheet" id="sheetKe">
+  <div class="grab"></div>
+  <h2>Câu hay lần trước</h2>
+  <div id="keLaiRuot"></div>
+</div>
+
+<div class="sheet" id="sheetQuotes">
+  <div class="grab"></div>
+  <h2>Sổ câu hay</h2>
+  <button class="list-btn" id="keLai" hidden><span class="lb-icon">💛</span><span><b>Câu hay lần trước</b><small>Xem lại phần app đã nhắc</small></span></button>
+  <div class="seg" id="quoteSeg"><button data-v="tat" class="on">Tất cả</button><button data-v="tim">Đã thích</button><button data-v="dau">Dấu trang</button></div>
+  <div id="quoteList"></div>
+</div>
+
+<div class="sheet" id="sheetFind">
+  <div class="grab"></div>
+  <h2>Tìm trong sách</h2>
+  <div class="url-row"><input id="findInput" type="search" placeholder="Không cần gõ dấu" autocomplete="off" enterkeyhint="search" aria-label="Chữ cần tìm"><button class="btn-primary" id="findGo">Tìm</button></div>
+  <p class="hint" id="findInfo"></p>
+  <div id="findList"></div>
+</div>
+
+<div class="sheet" id="sheetJourney">
+  <div class="grab"></div>
+  <h2>Hành trình của bạn</h2>
+  <div id="journey"></div>
+  <div class="row col"><span>Mục tiêu mỗi ngày</span>
+    <div class="seg" data-key="mucTieu"><button data-v="0">Tắt</button><button data-v="10">10 phút</button><button data-v="15">15 phút</button><button data-v="30">30 phút</button><button data-v="60">1 giờ</button></div>
+  </div>
+</div>
+
 <input type="file" id="restoreInput" hidden>
 <input type="file" id="fileInput" accept=".epub,.txt,.pdf,.html,.htm,application/epub+zip,application/pdf,text/plain,text/html" multiple hidden>
 
@@ -276,8 +419,13 @@
 <div id="toast" class="toast" role="status"></div>
 
 <script src="ondinh.js"></script>
+<script src="bo.js"></script>
+<script src="giaodien.js"></script>
 <script src="app.js"></script>
 <script src="nghe.js"></script>
+<script src="cuonhut.js"></script>
+<script src="cauhay.js"></script>
+<script src="chamsoc.js"></script>
 <script src="saoluu.js"></script>
 </body>
 </html>

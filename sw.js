@@ -1,11 +1,53 @@
 'use strict';
 // Chạy không cần mạng. Mỗi lần đăng bản mới phải tăng VER (trùng APP_VER trong app.js).
-const VER = 'v1';
+const VER = 'v3';
 const APP = 'tstm-app-';       // tên miền github.io dùng chung với app khác: chỉ đụng kho của mình
 const SHARED = 'tstm-shared';
+const TRANH = 'tstm-tranh';    // tranh lớn: tải khi cần, giữ qua các bản mới
 const FILES = [
   './',
-  'ondinh.js', 'app.js',
+  'ondinh.js', 'bo.js', 'giaodien.js', 'app.js', 'cuonhut.js', 'cauhay.js', 'chamsoc.js',
+  'tranh/nho/ca-phe.webp',
+  'tranh/nho/ca-thang-tu.webp',
+  'tranh/nho/da-lat.webp',
+  'tranh/nho/dem-am.webp',
+  'tranh/nho/den-tuyen.webp',
+  'tranh/nho/doan-ngo.webp',
+  'tranh/nho/dong.webp',
+  'tranh/nho/gia-dinh.webp',
+  'tranh/nho/giang-sinh.webp',
+  'tranh/nho/giay-co.webp',
+  'tranh/nho/gio-to.webp',
+  'tranh/nho/ha.webp',
+  'tranh/nho/halloween.webp',
+  'tranh/nho/hoa-binh.webp',
+  'tranh/nho/lao-dong.webp',
+  'tranh/nho/mua-dem.webp',
+  'tranh/nho/nam-moi.webp',
+  'tranh/nho/ngay-30-4.webp',
+  'tranh/nho/ngay-cua-me.webp',
+  'tranh/nho/nguyen-tieu.webp',
+  'tranh/nho/nha-giao.webp',
+  'tranh/nho/ong-tao.webp',
+  'tranh/nho/phu-nu-vn.webp',
+  'tranh/nho/phuc-sinh.webp',
+  'tranh/nho/quoc-khanh.webp',
+  'tranh/nho/quoc-te-dan-ong.webp',
+  'tranh/nho/quoc-te-phu-nu.webp',
+  'tranh/nho/rung-thong.webp',
+  'tranh/nho/sach-the-gioi.webp',
+  'tranh/nho/sach-vn.webp',
+  'tranh/nho/sinh-nhat.webp',
+  'tranh/nho/ta-on.webp',
+  'tranh/nho/tet.webp',
+  'tranh/nho/thay-thuoc.webp',
+  'tranh/nho/thieu-nhi.webp',
+  'tranh/nho/thu.webp',
+  'tranh/nho/tinh-ban.webp',
+  'tranh/nho/trai-dat.webp',
+  'tranh/nho/valentine.webp',
+  'tranh/nho/vu-lan.webp',
+  'tranh/nho/xuan.webp',
   'fonts/BeVietnamPro-0.woff2',
   'fonts/BeVietnamPro-1.woff2',
   'fonts/BeVietnamPro-10.woff2',
@@ -76,6 +118,16 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return;
   if (e.request.method === 'POST' && u.pathname.endsWith('/share-target')) { e.respondWith(receive(e.request)); return; }
   if (e.request.method !== 'GET') return;
+  if (/\/tranh\/[^/]+\.webp$/.test(u.pathname)) {
+    e.respondWith(caches.open(TRANH).then(async c => {
+      const co = await c.match(e.request);
+      if (co) return co;
+      const r = await fetch(e.request);
+      if (r.ok) c.put(e.request, r.clone()).catch(() => {});
+      return r;
+    }));
+    return;
+  }
   e.respondWith(caches.open(APP + VER)
     .then(c => c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true }))
     .then(r => r || fetch(e.request)));

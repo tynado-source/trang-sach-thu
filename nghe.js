@@ -628,9 +628,11 @@ const TTS = {
 
   async start() {
     this.unlockAudio();
-    if (!Keys.list.length) { toast('Hãy thêm khoá API Gemini trước'); openSheet('#sheetTts'); fillAiUI(); $('#keyInput').focus(); return; }
+    if (!Keys.list.length) { toast('Cần có khoá Gemini trước, chỉ làm một lần'); $('#keyResult').textContent = ''; openSheet('#sheetKey'); return; }
+    if (testAudio) testAudio.pause();
+    if (await Ke.batDau()) return;   // lần đầu trong ngày: nhắc câu hay lần trước rồi mới vào sách
     if (R.busy) await sleep(650);
-    if (!R.book) return;
+    if (!R.book || this.playing) return;
     this.playing = true;
     this.sysPaused = false;
     this.mediaActive = true;
@@ -679,7 +681,10 @@ const TTS = {
     setTimeout(() => { if (!this.playing) return; this.prepare(); this.ui = this.startIndexForPage(); this.speak(); }, 120);
   },
 
+  dangPhat() { return this.playing || Ke.tt === 'phat'; },
+
   pause() {
+    if (Ke.tt) { Ke.dung(); return; }
     const mid = this.audio && this.audioUrl && !this.audio.paused;   // audioUrl chỉ có khi là giọng đọc thật, không phải tiếng im lặng mở khoá
     this.playing = false;
     this.rememberSpot();
@@ -691,6 +696,7 @@ const TTS = {
   },
 
   stop() {
+    Ke.thoi();
     if (this.playing) this.pause();
     this.halt();
     Pre.stop();
@@ -703,31 +709,48 @@ const TTS = {
     this.unitsCh = -1;
     this.cur = this.last = null;
     unitCache.clear();
-    clearTimeout(this.sleepTimer);
-    for (const b of $('#sleepSeg').children) b.classList.toggle('on', b.dataset.v === '0');
+    Hen.dat('0');
+    this.updateMini();
+  },
+
+  // còn đang nghe hoặc mới tạm dừng: về tủ sách vẫn giữ để chạm một lần là nghe tiếp
+  dangNghe() { return !!R.book && this.mediaActive && (this.playing || this.aiPaused || !!Ke.tt); },
+
+  // ảnh hiện ra làm số trang đổi: tính lại trang của từng câu, không đụng tới tiếng đang phát
+  trangLai() {
+    const cr = contentEl.getBoundingClientRect();
+    for (const u of this.units) { const r = u.range.getClientRects()[0] || u.range.getBoundingClientRect(); u.page = clamp(Math.floor((r.left - cr.left + 2) / R.step), 0, R.pages - 1); }
   },
 
   skip(d) {
     if (!this.units.length) { this.prepare(); this.ui = this.startIndexForPage(); }
     this.ui = clamp(this.ui + d, 0, Math.max(0, this.units.length - 1));
     if (this.playing) { this.halt(); this.jumped = true; setTimeout(() => this.speak(), 80); }
-    else { this.aiPaused = false; this.highlight(this.units[this.ui]); }
+    else {
+      this.aiPaused = false;
+      const u = this.units[this.ui];
+      if (u && u.page !== R.page) show(R.ch, u.page);
+      this.highlight(u);
+      this.rememberSpot();
+      this.updateUI();
+    }
   },
 
   // hiện câu đang đọc: tô sáng + lật trang nếu cần
   follow(u) {
     if (u.page !== R.page && !R.busy) {
-      if (u.page === R.page + 1) turnPage(1, true); else show(R.ch, u.page);
+      if (u.page === R.page + 1 && !khuat()) turnPage(1, true); else show(R.ch, u.page);
     }
     this.highlight(u);
   },
 
   // hết chương -> sang chương sau rồi đọc tiếp
   nextChapter() {
-    if (R.ch >= R.book.chapters.length - 1) { this.stop(); toast('Đã đọc hết sách'); return; }
+    if (R.ch >= R.book.chapters.length - 1) { show(R.ch, 'last'); saveProgress(); this.stop(); toast('Bạn đã nghe hết cuốn sách 🎉', 5000); return; }
+    if (Hen.chuong && !R.book.chapters[R.ch + 1].tiep) { show(R.ch + 1, 0); this.halt(); this.units = []; this.unitsCh = -1; this.ui = 0; this.pause(); Hen.dat('0'); Ke.sapNgu(); toast('Đã hết chương, app dừng như bạn hẹn', 5000); return; }
     const go = () => { if (!this.playing) return; this.prepare(); this.ui = 0; this.speak(); };
     // màn hình tắt: Android hoãn các bộ hẹn giờ, nên chuyển chương ngay lập tức
-    if (document.hidden) { show(R.ch + 1, 0); go(); return; }
+    if (khuat()) { show(R.ch + 1, 0); go(); return; }
     if (R.busy) { setTimeout(() => this.speak(), 300); return; }
     if (R.page === R.pages - 1 && S.anim !== 'none') turnPage(1, true); else show(R.ch + 1, 0);
     setTimeout(go, S.anim === 'none' ? 50 : 700);
@@ -795,15 +818,19 @@ const TTS = {
     a.ontimeupdate = () => {
       if (token !== this.token || !a.duration || seeking) return;
       const now = Date.now();
-      if (now - lastSave > 5000) { lastSave = now; this.rememberSpot(); }
+      if (now - lastSave > 5000) { lastSave = now; this.rememberSpot(); Ke.nghe(); }
+      Dem.nghe(a);
+      Hen.xem();
       if (now - lastKick > MIN) { lastKick = now; Pre.kick(); }
       const at = (a.currentTime / a.duration) * text.length;
       let k = 0;
       while (k + 1 < pos.length && pos[k + 1] <= at) k++;
       if (c.s + k !== this.ui) { this.ui = c.s + k; this.follow(units[this.ui]); }
-      $('#ttsStatus').textContent = `${title} · câu ${this.ui + 1}/${units.length}${got.model && got.model !== S.aiModel ? ` · giọng ${MODEL_NAME[got.model]}` : ''}`;
+      const con = (units.length - this.ui) / units.length * R.book.chapters[ch].weight / CPS / 60 / (Number(S.rate) || 1);
+      const chu = `Câu ${this.ui + 1}/${units.length} · còn khoảng ${fmtMin(Math.max(1, con))}${got.model && got.model !== S.aiModel ? ` · giọng ${MODEL_NAME[got.model]}` : ''}`;
+      if ($('#ttsStatus').textContent !== chu) $('#ttsStatus').textContent = chu;
     };
-    a.onended = () => { if (!live()) return; this.ui = c.e; this.badKey = ''; this.speak(); };
+    a.onended = () => { if (!live()) return; if (c.e >= units.length) CauHay.hetChuong(rec, ch); this.ui = c.e; this.badKey = ''; this.speak(); };
     a.onerror = () => {
       if (!live()) return;
       // lần đầu: lấy lại từ kho rồi phát lại; vẫn hỏng thì chỉ cách sửa
@@ -816,8 +843,8 @@ const TTS = {
     };
     try { await a.play(); }
     catch (e) {
-      // NotSupportedError: file hỏng, để onerror ở trên lo
-      if (live() && e.name !== 'NotSupportedError') { this.pause(); toast('Hãy bấm nút Phát để nghe'); }
+      // NotSupportedError: file hỏng, để onerror ở trên lo. AbortError: vừa bấm dừng, có thể đã bấm phát lại rồi
+      if (live() && e.name !== 'NotSupportedError' && e.name !== 'AbortError') { this.pause(); toast('Hãy bấm nút Phát để nghe'); }
       return;
     }
     Pre.kick();
@@ -840,7 +867,7 @@ const TTS = {
     const title = showAiError(e);
     $('#ttsStatus').textContent = title;
     toast(title, 5000);
-    if (!openSheetEl) { openSheet('#sheetTts'); fillAiUI(); }
+    if (!openSheetEl && !document.hidden) { openSheet('#sheetTts'); fillAiUI(); }
   },
 
   // Báo khi phải đổi loại giọng giữa chừng, để người nghe không bất ngờ
@@ -891,6 +918,7 @@ const TTS = {
 
   highlight(u) {
     this.clearHighlight();
+    Player.dong();
     if (!u) return;
     if (window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set('tts', new Highlight(u.range));
     else { u.el.classList.add('tts-block'); this.hlEl = u.el; }
@@ -924,20 +952,32 @@ const TTS = {
     const title = R.book.chapters[R.ch]?.title || R.book.title;
     const cover = await coverDataUrl();
     if (!this.mediaActive || !R.book) return; // đã đóng sách trong lúc chờ
-    if (NATIVE) { NATIVE.mediaUpdate?.(title, R.book.title, !!this.playing, cover); return; }
+    if (NATIVE) { NATIVE.mediaUpdate?.(title, R.book.title, this.dangPhat(), cover); return; }
     if (!('mediaSession' in navigator)) return;
     navigator.mediaSession.metadata = new MediaMetadata({ title, artist: R.book.title, artwork: [{ src: cover || 'icons/icon-512.png' }] });
-    navigator.mediaSession.playbackState = this.playing ? 'playing' : 'paused';
+    navigator.mediaSession.playbackState = this.dangPhat() ? 'playing' : 'paused';
   },
 
   updateUI() {
     this.updateMedia();
-    $('#ttsPlay').classList.toggle('playing', this.playing);
-    if (!this.playing) $('#ttsStatus').textContent = this.units.length ? 'Đã tạm dừng' : 'Bắt đầu đọc từ trang đang mở';
+    const phat = this.dangPhat();
+    $('#ttsPlay').classList.toggle('playing', phat);
+    if (!this.playing) $('#ttsStatus').textContent = Ke.tt ? 'Đang nhắc câu hay lần trước' : this.units.length ? 'Đã tạm dừng' : 'Bấm Phát để nghe từ trang đang mở';
+    $('#ttsPlay').setAttribute('aria-label', phat ? 'Tạm dừng' : 'Phát');
     $('#ttsRedo').hidden = !(this.cur && this.cur.ch === R.ch);
     this.updateMini();
   },
-  updateMini() { $('#ttsMini').hidden = !this.playing; },
+  // Thanh nghe nhỏ: ở trang chữ chỉ hiện khi đang đọc; ở tủ sách hiện cả khi tạm dừng
+  updateMini() {
+    const m = $('#ttsMini'), tu = !$('#library').hidden;
+    m.hidden = !$('#player').hidden || !(tu ? this.dangNghe() : this.playing && !readerEl.classList.contains('ui'));
+    m.classList.toggle('tu', tu);
+    m.classList.toggle('playing', this.dangPhat());
+    $('#library').classList.toggle('co-mini', tu && !m.hidden);
+    $('#miniTxt').textContent = tu ? `${R.book?.chapters[R.ch]?.title || ''}` : 'Đang đọc';
+    Player.sync();
+    Nen.sync();
+  },
 };
 
 /* ---------------------------- Nạp trước ---------------------------- */
@@ -1092,6 +1132,7 @@ function fillAiUI() {
   sel.value = S.aiVoice;
   $('#aiStyle').value = S.aiStyle;
   for (const seg of $$('#sheetTts .seg[data-key]')) for (const b of seg.children) b.classList.toggle('on', String(S[seg.dataset.key]) === b.dataset.v);
+  $('#fillBox').hidden = !R.book;
   renderKeys();
   showCacheInfo();
 }
@@ -1166,7 +1207,7 @@ $('#aiTest').onclick = async () => {
       blob = a.blob;
       await DB.putAudio(key, blob).then(() => DB.putAudioMeta({ key, book: 'test', size: blob.size, type: blob.type, t: Date.now() })).catch(() => {});
     }
-    if (TTS.playing) TTS.pause();
+    if (TTS.dangPhat()) TTS.pause();
     if (testAudio) { testAudio.pause(); URL.revokeObjectURL(testAudio.src); }
     testAudio = new Audio(URL.createObjectURL(blob));
     testAudio.playbackRate = Number(S.rate) || 1;
@@ -1182,11 +1223,10 @@ $('#aiTest').onclick = async () => {
   }
 };
 
-$('#btnListen').onclick = () => { fillAiUI(); TTS.updateUI(); openSheet('#sheetTts'); };
-$('#ttsPlay').onclick = () => { if (testAudio) testAudio.pause(); TTS.playing ? TTS.pause() : TTS.start(); };
+$('#btnListen').onclick = () => { setUI(false); Player.mo(); };
+$('#ttsPlay').onclick = () => { if (testAudio) testAudio.pause(); TTS.dangPhat() ? TTS.pause() : TTS.start(); };
 $('#ttsPrev').onclick = () => TTS.skip(-1);
 $('#ttsNext').onclick = () => TTS.skip(1);
-$('#ttsMini').onclick = () => TTS.pause();
 $('#ttsRedo').onclick = () => TTS.redo();
 setInterval(() => TTS.watch(), 5000);
 window.addEventListener('online', () => TTS.retryNow?.());
@@ -1194,24 +1234,12 @@ $('#rate').value = S.rate;
 $('#rateOut').textContent = Number(S.rate).toFixed(1) + '×';
 $('#rate').oninput = e => { S.rate = Number(e.target.value); $('#rateOut').textContent = S.rate.toFixed(1) + '×'; if (TTS.audio) TTS.audio.playbackRate = S.rate; };
 $('#rate').onchange = () => saveSettings();
-$('#sleepSeg').onclick = e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  for (const x of $('#sleepSeg').children) x.classList.toggle('on', x === b);
-  clearTimeout(TTS.sleepTimer);
-  const min = Number(b.dataset.v);
-  if (min) {
-    TTS.sleepTimer = setTimeout(() => { TTS.pause(); for (const x of $('#sleepSeg').children) x.classList.toggle('on', x.dataset.v === '0'); toast('Đã hết giờ hẹn, tạm dừng đọc'); }, min * MIN);
-    toast(`Sẽ tự dừng đọc sau ${min} phút`);
-  }
-};
-
 // Nút trên thanh thông báo / màn hình khoá / tai nghe gọi vào đây
 window.__media = action => {
   if (!R.book) return;
-  if (action === 'play') { if (!TTS.playing) TTS.start(); }
-  else if (action === 'pause') { if (TTS.playing) TTS.pause(); }
-  else if (action === 'toggle') { TTS.playing ? TTS.pause() : TTS.start(); }
+  if (action === 'play') { if (!TTS.dangPhat()) TTS.start(); }
+  else if (action === 'pause') { if (TTS.dangPhat()) TTS.pause(); }
+  else if (action === 'toggle') { TTS.dangPhat() ? TTS.pause() : TTS.start(); }
   else if (action === 'fwd') TTS.seekBy(15);
   else if (action === 'back') TTS.seekBy(-15);
 };

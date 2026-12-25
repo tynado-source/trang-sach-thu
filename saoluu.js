@@ -25,7 +25,7 @@ async function backupLibrary() {
     }
     const metas = [];
     if (withAudio) for (const m of audio) { const blob = await DB.getAudio(m.key); if (blob) { metas.push(m); put('audio', m.key, blob); } }
-    const head = new TextEncoder().encode(JSON.stringify({ at: Date.now(), settings: S, books: books.map(b => ({ ...b, cover: null })), metas, items }));
+    const head = new TextEncoder().encode(JSON.stringify({ at: Date.now(), settings: S, notes: await DB.allNotes(), dem: Dem.so, vuon: Vuon.so, books: books.map(b => ({ ...b, cover: null })), metas, items }));
     const len = new DataView(new ArrayBuffer(4));
     len.setUint32(0, head.length, true);
     const d = new Date(), p2 = n => String(n).padStart(2, '0');
@@ -76,6 +76,10 @@ async function restoreLibrary(file) {
       const a = blobs.get('audio|' + m.key);
       if (a && !(await DB.getAudioMeta(m.key))) { await DB.putAudio(m.key, await own(a)); await DB.putAudioMeta(m); }
     }
+    const coGhi = new Set((await DB.allNotes()).map(x => x.id));
+    for (const g of info.notes || []) if (g?.id && !coGhi.has(g.id)) await DB.putNote(g);
+    Dem.gop(info.dem);
+    Vuon.gop(info.vuon);
     for (const k of Object.keys(DEFAULTS)) if (typeof info.settings?.[k] === typeof DEFAULTS[k]) S[k] = info.settings[k];
     if (info.at > Backup.get().last) Backup.set({ last: info.at });
     saveSettings();
@@ -90,7 +94,7 @@ async function restoreLibrary(file) {
   }
 }
 
-$('#btnBackup').onclick = () => { closeSheet(); backupLibrary(); };
+$('#btnBackup').onclick = () => luiRoi(backupLibrary);
 $('#btnRestore').onclick = () => $('#restoreInput').click();
 $('#restoreInput').onchange = e => {
   const f = e.target.files[0];

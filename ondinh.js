@@ -105,6 +105,7 @@ async function makeReport() {
     `Kho: ${st.kept ? 'đã khoá giữ' : 'chưa khoá giữ'} · dùng ${fmtMB(st.used)} · còn ${fmtMB(st.free)}`,
     `Sách: ${books.length} · đoạn âm thanh: ${audio.length}`,
     `Giọng: ${S.aiVoice}, ${S.accent === 'bac' ? 'miền Bắc' : 'miền Nam'}, ${MODEL_NAME[S.aiModel]}, ${S.chunk} phút, nạp ${S.preload}, tốc độ ${S.rate}`,
+    `Giao diện: ${S.bo} (đang ${boDangDung()}), trang ${S.theme}, đêm ${S.dem || 'tắt'} · âm nền ${S.nen || 'tắt'} · câu hay ${S.cauHay ? 'bật' : 'tắt'}`,
     `Khoá (${keys.length}): ${keys.join(' | ') || 'chưa có'}`,
     'Sổ ghi lỗi:',
     ...(Log.list.length ? Log.list.map(l => `- ${when(l.t)} [${l.k}${l.n ? ' ×' + l.n : ''}] ${l.w} ${l.a}`) : ['- trống']),
